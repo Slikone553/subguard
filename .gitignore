@@ -1,0 +1,15 @@
+# Python & virtualni prostredi
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Citlive udaje a lokalni DB
+.env
+instance/
+*.db
+*.sqlite3
+
+# IDE a macOS
+.idea/
+.DS_Store
