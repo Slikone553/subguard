@@ -61,3 +61,38 @@ class SablonaTarifu(db.Model):
 
     poskytovatel = db.relationship("SablonaPoskytovatele", back_populates="tarify")
     mena = db.relationship("KurzovniListekCnb")
+
+    class UzivatelskyUcet(UserMixin, db.Model):
+        __tablename__ = "uzivatelsky_ucet"
+
+        id_uctu = db.Column(db.Integer, primary_key=True)
+        email = db.Column(db.String(120), unique=True, nullable=False)
+        prezdivka = db.Column(db.String(60), unique=True, nullable=False)
+        heslo_hash = db.Column(db.String(255), nullable=False)
+        opravneni = db.Column(
+            db.Enum("UZIVATEL", "ADMIN", name="opravneni_enum"),
+            nullable=False,
+            default="UZIVATEL",
+        )
+        mesicni_strop = db.Column(db.Numeric(10, 2), nullable=True)
+        dny_predstihu_upominky = db.Column(db.Integer, nullable=False, default=3)
+        aktivni_ucet = db.Column(db.Boolean, nullable=False, default=True)
+        datum_registrace = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+        odbery = db.relationship(
+            "OsobniOdber", back_populates="vlastnik", cascade="all, delete-orphan", lazy=True
+        )
+        upominky = db.relationship(
+            "UpominkaPlatby", back_populates="ucet", cascade="all, delete-orphan", lazy=True
+        )
+
+        def get_id(self):
+            return str(self.id_uctu)
+
+        @property
+        def is_active(self):
+            return self.aktivni_ucet
+
+        @property
+        def is_admin(self):
+            return self.opravneni == "ADMIN"
