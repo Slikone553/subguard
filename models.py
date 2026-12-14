@@ -96,3 +96,46 @@ class SablonaTarifu(db.Model):
         @property
         def is_admin(self):
             return self.opravneni == "ADMIN"
+
+        class OsobniOdber(db.Model):
+            __tablename__ = "osobni_odber"
+
+            id_odberu = db.Column(db.Integer, primary_key=True)
+            id_vlastnika = db.Column(
+                db.Integer, db.ForeignKey("uzivatelsky_ucet.id_uctu"), nullable=False
+            )
+            id_kategorie = db.Column(
+                db.Integer, db.ForeignKey("kategorie_sluzeb.id_kategorie"), nullable=False
+            )
+            id_sablony_tarifu = db.Column(
+                db.Integer, db.ForeignKey("sablona_tarifu.id_tarifu"), nullable=True
+            )
+            kod_meny = db.Column(
+                db.String(3), db.ForeignKey("kurzovni_listek_cnb.kod_meny"), nullable=False
+            )
+            vlastni_oznaceni = db.Column(db.String(80), nullable=False)
+            uctovana_castka = db.Column(db.Numeric(10, 2), nullable=False)
+            platebni_cyklus = db.Column(
+                db.Enum("MESIC", "CTVRTLETI", "POLOLETI", "ROK", name="platebni_cyklus_enum"),
+                nullable=False,
+            )
+            pocet_podilniku = db.Column(db.Integer, nullable=False, default=1)
+            rezim_free_trial = db.Column(db.Boolean, nullable=False, default=False)
+            konec_zkusebni_doby = db.Column(db.Date, nullable=True)
+            termin_dalsi_platby = db.Column(db.Date, nullable=False)
+            stav_odberu = db.Column(
+                db.Enum("TRIAL", "AKTIVNI", "POZASTAVENO", "UKONCENO", name="stav_odberu_enum"),
+                nullable=False,
+                default="AKTIVNI",
+            )
+            datum_ukonceni = db.Column(db.Date, nullable=True)
+            usetrena_castka = db.Column(db.Numeric(10, 2), nullable=True)
+            vytvoreno_dne = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+            vlastnik = db.relationship("UzivatelskyUcet", back_populates="odbery")
+            kategorie = db.relationship("KategorieSluzeb", back_populates="odbery")
+            sablona_tarifu = db.relationship("SablonaTarifu")
+            mena = db.relationship("KurzovniListekCnb")
+            upominky = db.relationship(
+                "UpominkaPlatby", back_populates="odber", cascade="all, delete-orphan", lazy=True
+            )
