@@ -1,7 +1,8 @@
-from flask import Flask
+from flask import Flask, render_template
 from config import Config
 from extensions import db, login_manager
 from models import UzivatelskyUcet
+from routes.auth import auth_bp
 
 
 def create_app():
@@ -15,12 +16,14 @@ def create_app():
     def load_user(user_id):
         return db.session.get(UzivatelskyUcet, int(user_id))
 
+    app.register_blueprint(auth_bp)
+
     with app.app_context():
         db.create_all()
 
     @app.route("/")
     def index():
-        return "SubGuard bezi a databaze je pripravena!"
+        return render_template("base.html")
 
     return app
 

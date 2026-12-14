@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Přihlášení – SubGuard{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm auth-card">
+    <div class="card-body p-4">
+        <h1 class="h3 mb-4">Přihlášení</h1>
+        <form method="post" action="{{ url_for('auth.login') }}">
+            <div class="mb-3">
+                <label for="email" class="form-label">E-mail</label>
+                <input type="email" class="form-control" id="email" name="email"
+                       value="{{ email or '' }}" placeholder="jan.novak@email.cz" required>
+            </div>
+            <div class="mb-4">
+                <label for="heslo" class="form-label">Heslo</label>
+                <input type="password" class="form-control" id="heslo" name="heslo" required>
+            </div>
+            <button type="submit" class="btn btn-dark w-100">Přihlásit se</button>
+        </form>
+        <p class="text-center text-muted small mt-3 mb-0">
+            Nemáte účet? <a href="{{ url_for('auth.register') }}">Zaregistrujte se</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
