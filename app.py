@@ -1,6 +1,7 @@
 from flask import Flask
 from config import Config
 from extensions import db, login_manager
+from models import UzivatelskyUcet
 
 
 def create_app():
@@ -10,9 +11,16 @@ def create_app():
     db.init_app(app)
     login_manager.init_app(app)
 
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(UzivatelskyUcet, int(user_id))
+
+    with app.app_context():
+        db.create_all()
+
     @app.route("/")
     def index():
-        return "SubGuard bezi!"
+        return "SubGuard bezi a databaze je pripravena!"
 
     return app
 
