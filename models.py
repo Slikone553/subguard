@@ -24,3 +24,21 @@ class KurzovniListekCnb(db.Model):
     kod_meny = db.Column(db.String(3), primary_key=True)
     kurz_vuci_czk = db.Column(db.Numeric(10, 4), nullable=False)
     datum_synchronizace = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    class SablonaPoskytovatele(db.Model):
+        __tablename__ = "sablona_poskytovatele"
+
+        id_poskytovatele = db.Column(db.Integer, primary_key=True)
+        id_kategorie = db.Column(
+            db.Integer, db.ForeignKey("kategorie_sluzeb.id_kategorie"), nullable=False
+        )
+        nazev_sluzby = db.Column(db.String(80), nullable=False)
+        webova_domena = db.Column(db.String(100), unique=True, nullable=False)
+        url_loga = db.Column(db.String(255), nullable=False, default="")
+        url_spravy_odberu = db.Column(db.String(255), nullable=True)
+        aktivni_v_katalogu = db.Column(db.Boolean, nullable=False, default=True)
+
+        kategorie = db.relationship("KategorieSluzeb", back_populates="sablony")
+        tarify = db.relationship(
+            "SablonaTarifu", back_populates="poskytovatel", cascade="all, delete-orphan", lazy=True
+        )
