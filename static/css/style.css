@@ -1,0 +1,36 @@
+body {
+    color: #1f2937;
+}
+
+.navbar-brand {
+    letter-spacing: -0.3px;
+}
+
+.auth-card {
+    max-width: 440px;
+    margin: 2rem auto;
+}
+
+.logo-fallback {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: #212529;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.service-logo {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 8px;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    padding: 4px;
+}

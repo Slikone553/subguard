@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SubGuard{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">SubGuard</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                {% if current_user.is_authenticated %}
+                    <li class="nav-item"><a class="nav-link" href="#">Přehled</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Moje portfolio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Kalendář a upomínky</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Adresář</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Nastavení</a></li>
+                    {% if current_user.is_admin %}
+                        <li class="nav-item"><a class="nav-link text-danger fw-semibold" href="#">Administrace</a></li>
+                    {% endif %}
+                {% else %}
+                    <li class="nav-item"><a class="nav-link" href="#">Adresář</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Kalkulačka</a></li>
+                {% endif %}
+            </ul>
+
+            <div class="d-flex align-items-center gap-2">
+                {% if current_user.is_authenticated %}
+                    <span class="text-muted small me-2">Přihlášen: <strong>{{ current_user.prezdivka }}</strong></span>
+                    <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+                        <button type="submit" class="btn btn-outline-dark btn-sm">Odhlásit se</button>
+                    </form>
+                {% else %}
+                    <a class="btn btn-outline-dark btn-sm" href="{{ url_for('auth.login') }}">Přihlásit se</a>
+                    <a class="btn btn-dark btn-sm" href="{{ url_for('auth.register') }}">Registrace</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="container my-4 flex-grow-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zavřít"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="bg-white border-top py-3 mt-auto">
+    <div class="container text-muted small d-flex flex-wrap justify-content-between gap-2">
+        <span>SubGuard &middot; školní projekt &middot; Ceny jsou orientační</span>
+        <span>Vývoj webových aplikací</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
