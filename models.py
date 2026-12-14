@@ -139,3 +139,24 @@ class SablonaTarifu(db.Model):
             upominky = db.relationship(
                 "UpominkaPlatby", back_populates="odber", cascade="all, delete-orphan", lazy=True
             )
+
+            class UpominkaPlatby(db.Model):
+                __tablename__ = "upominka_platby"
+
+                id_upominky = db.Column(db.Integer, primary_key=True)
+                id_uctu = db.Column(
+                    db.Integer, db.ForeignKey("uzivatelsky_ucet.id_uctu"), nullable=False
+                )
+                id_odberu = db.Column(
+                    db.Integer, db.ForeignKey("osobni_odber.id_odberu"), nullable=False
+                )
+                typ_udalosti = db.Column(
+                    db.Enum("KONEC_TRIALU", "BLIZICI_SE_PLATBA", name="typ_udalosti_enum"),
+                    nullable=False,
+                )
+                text_upozorneni = db.Column(db.String(255), nullable=False)
+                datum_udalosti = db.Column(db.Date, nullable=False)
+                precteno_v_aplikaci = db.Column(db.Boolean, nullable=False, default=False)
+
+                ucet = db.relationship("UzivatelskyUcet", back_populates="upominky")
+                odber = db.relationship("OsobniOdber", back_populates="upominky")
