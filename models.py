@@ -42,3 +42,22 @@ class KurzovniListekCnb(db.Model):
         tarify = db.relationship(
             "SablonaTarifu", back_populates="poskytovatel", cascade="all, delete-orphan", lazy=True
         )
+
+
+class SablonaTarifu(db.Model):
+    __tablename__ = "sablona_tarifu"
+
+    id_tarifu = db.Column(db.Integer, primary_key=True)
+    id_poskytovatele = db.Column(
+        db.Integer, db.ForeignKey("sablona_poskytovatele.id_poskytovatele"), nullable=False
+    )
+    kod_meny = db.Column(
+        db.String(3), db.ForeignKey("kurzovni_listek_cnb.kod_meny"), nullable=False
+    )
+    nazev_tarifu = db.Column(db.String(60), nullable=False)
+    orientacni_cena = db.Column(db.Numeric(10, 2), nullable=False)
+    vychozi_cyklus = db.Column(db.Enum("MESIC", "ROK", name="vychozi_cyklus_enum"), nullable=False)
+    doporuceny_pocet_osob = db.Column(db.Integer, nullable=False, default=1)
+
+    poskytovatel = db.relationship("SablonaPoskytovatele", back_populates="tarify")
+    mena = db.relationship("KurzovniListekCnb")
