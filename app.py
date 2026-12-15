@@ -1,8 +1,9 @@
-from flask import Flask, render_template
+from flask import Flask
 from config import Config
 from extensions import db, login_manager
 from models import UzivatelskyUcet
 from routes.auth import auth_bp
+from routes.public import public_bp
 
 
 def create_app():
@@ -16,14 +17,11 @@ def create_app():
     def load_user(user_id):
         return db.session.get(UzivatelskyUcet, int(user_id))
 
+    app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
 
     with app.app_context():
         db.create_all()
-
-    @app.route("/")
-    def index():
-        return render_template("base.html")
 
     return app
 
