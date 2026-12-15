@@ -1,3 +1,4 @@
+import re
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from extensions import db
@@ -5,6 +6,9 @@ from models import UzivatelskyUcet
 from services.security import hash_password, verify_password
 
 auth_bp = Blueprint("auth", __name__)
+
+# zakladni regularni vyraz pro overeni formatu e-mailu na serveru
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 
 
 # registrace noveho uzivatelskeho uctu
@@ -22,6 +26,14 @@ def register():
         # zakladni validace vstupu
         if not prezdivka or not email or not heslo:
             flash("Vyplňte prosím všechna povinná pole.", "danger")
+            return render_template("register.html", prezdivka=prezdivka, email=email)
+
+        if len(prezdivka) > 60:
+            flash("Přezdívka může mít maximálně 60 znaků.", "danger")
+            return render_template("register.html", prezdivka=prezdivka, email=email)
+
+        if len(email) > 120 or not EMAIL_REGEX.match(email):
+            flash("Zadejte prosím platnou e-mailovou adresu.", "danger")
             return render_template("register.html", prezdivka=prezdivka, email=email)
 
         if len(heslo) < 8:
