@@ -61,32 +61,58 @@
     </div>
 </div>
 
-<!-- karta mesicniho rozpoctoveho stropu (Budget Cap) -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-            <h2 class="h6 fw-bold mb-0">Měsíční rozpočtový strop (Budget Cap)</h2>
-            <a href="{{ url_for('dashboard.settings') }}" class="btn btn-outline-secondary btn-sm">Upravit strop</a>
-        </div>
-
-        {% if strop_info %}
-            <div class="d-flex justify-content-between small mb-1">
-                <span>Aktuálně: <strong>{{ "%.2f"|format(mesicni_naklad) }} Kč</strong></span>
-                <span>Limit: <strong>{{ "%.2f"|format(strop_info.strop) }} Kč</strong> ({{ strop_info.procento }} %)</span>
-            </div>
-            <div class="progress mb-2" style="height: 12px;">
-                <div id="budgetProgressBar"
-                     class="progress-bar bg-{{ strop_info.stav }}"
-                     role="progressbar"
-                     data-width="{{ strop_info.sirka_baru }}">
+<!-- radek: rozpoctovy strop (Budget Cap) a nejdrazsi sluzba -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h2 class="h6 fw-bold mb-0">Měsíční rozpočtový strop (Budget Cap)</h2>
+                    <a href="{{ url_for('dashboard.settings') }}" class="btn btn-outline-secondary btn-sm">Upravit strop</a>
                 </div>
+
+                {% if strop_info %}
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Aktuálně: <strong>{{ "%.2f"|format(mesicni_naklad) }} Kč</strong></span>
+                        <span>Limit: <strong>{{ "%.2f"|format(strop_info.strop) }} Kč</strong> ({{ strop_info.procento }} %)</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 12px;">
+                        <div id="budgetProgressBar"
+                             class="progress-bar bg-{{ strop_info.stav }}"
+                             role="progressbar"
+                             data-width="{{ strop_info.sirka_baru }}">
+                        </div>
+                    </div>
+                    <div class="small text-{{ strop_info.stav }} fw-semibold">{{ strop_info.zprava }}</div>
+                {% else %}
+                    <p class="text-muted small mb-0">
+                        Nemáte nastavený měsíční strop. Nastavte si ho v sekci <a href="{{ url_for('dashboard.settings') }}">Nastavení</a>.
+                    </p>
+                {% endif %}
             </div>
-            <div class="small text-{{ strop_info.stav }} fw-semibold">{{ strop_info.zprava }}</div>
-        {% else %}
-            <p class="text-muted small mb-0">
-                Nemáte nastavený měsíční strop. Nastavte si ho v sekci <a href="{{ url_for('dashboard.settings') }}">Nastavení</a>.
-            </p>
-        {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6 fw-bold mb-2">Nejdražší služba</h2>
+                {% if nejdrazsi_sluzba %}
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fs-5 fw-bold">{{ nejdrazsi_sluzba.nazev }}</div>
+                            <span class="badge text-bg-light border">{{ nejdrazsi_sluzba.kategorie }}</span>
+                        </div>
+                        <div class="text-end text-nowrap">
+                            <div class="fs-4 fw-bold text-danger">{{ "%.2f"|format(nejdrazsi_sluzba.castka) }} Kč</div>
+                            <div class="text-muted small">měsíční podíl</div>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">Zatím nemáte žádnou aktivní placenou službu.</p>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
 

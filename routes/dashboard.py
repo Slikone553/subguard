@@ -1,4 +1,3 @@
-from datetime import date
 from decimal import Decimal, InvalidOperation
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify
 from flask_login import login_required, current_user
@@ -54,11 +53,22 @@ def index():
     celkova_uspora = Decimal("0.00")
     pocet_aktivnich = 0
     pocet_trialu = 0
+    nejdrazsi_sluzba = None
+    nejdrazsi_castka = Decimal("0.00")
 
     for o in odbery:
         if o.stav_odberu == "AKTIVNI":
-            mesicni_naklad += vypocitej_mesicni_naklad_czk(o)
+            naklad = vypocitej_mesicni_naklad_czk(o)
+            mesicni_naklad += naklad
             pocet_aktivnich += 1
+            # vyhledani nejvyssiho mesicniho osobniho nakladu mezi aktivnimi sluzbami
+            if naklad > nejdrazsi_castka:
+                nejdrazsi_castka = naklad
+                nejdrazsi_sluzba = {
+                    "nazev": o.vlastni_oznaceni,
+                    "castka": naklad,
+                    "kategorie": o.kategorie.nazev_kategorie,
+                }
         elif o.stav_odberu == "TRIAL":
             pocet_trialu += 1
         elif o.stav_odberu == "UKONCENO" and o.usetrena_castka:
@@ -104,6 +114,7 @@ def index():
         celkova_uspora=celkova_uspora,
         pocet_aktivnich=pocet_aktivnich,
         pocet_trialu=pocet_trialu,
+        nejdrazsi_sluzba=nejdrazsi_sluzba,
         strop_info=strop_info,
         blizici_se=blizici_se,
         neprectene=neprectene,
