@@ -2,6 +2,7 @@
 {% block title %}{{ poskytovatel.nazev_sluzby }} – SubGuard{% endblock %}
 
 {% block content %}
+<!-- drobeckova navigace -->
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb small">
         <li class="breadcrumb-item"><a href="{{ url_for('public.catalog') }}">Adresář</a></li>
@@ -14,6 +15,7 @@
     </ol>
 </nav>
 
+<!-- hlavicka detailu poskytovatele -->
 <div class="card shadow-sm mb-4">
     <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
@@ -41,6 +43,7 @@
     </div>
 </div>
 
+<!-- tabulka orientacnich tarifu -->
 <h2 class="h5 fw-bold mb-3">Orientační tarify</h2>
 
 <div class="table-responsive bg-white border rounded shadow-sm">
@@ -52,6 +55,9 @@
                 <th>Cyklus</th>
                 <th>Doporučený počet osob</th>
                 <th>Osobní náklad při sdílení</th>
+                {% if current_user.is_authenticated %}
+                    <th class="text-end">Akce</th>
+                {% endif %}
             </tr>
         </thead>
         <tbody>
@@ -62,10 +68,25 @@
                     <td>{{ "Měsíčně" if tarif.vychozi_cyklus == "MESIC" else "Ročně" }}</td>
                     <td>{{ tarif.doporuceny_pocet_osob }}</td>
                     <td>{{ "%.2f"|format(podil) }} {{ "Kč" if tarif.kod_meny == "CZK" else tarif.kod_meny }}</td>
+                    {% if current_user.is_authenticated %}
+                        <td class="text-end">
+                            <!-- rychle pridani tarifu do osobniho portfolia -->
+                            <a href="{{ url_for('portfolio.add_subscription', tarif=tarif.id_tarifu) }}"
+                               class="btn btn-dark btn-sm">Přidat</a>
+                        </td>
+                    {% endif %}
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="5" class="text-muted text-center py-3">Tento poskytovatel zatím nemá uložené tarify.</td>
+                    {% if current_user.is_authenticated %}
+                        <td colspan="6" class="text-muted text-center py-3">
+                            Tento poskytovatel zatím nemá uložené tarify.
+                        </td>
+                    {% else %}
+                        <td colspan="5" class="text-muted text-center py-3">
+                            Tento poskytovatel zatím nemá uložené tarify.
+                        </td>
+                    {% endif %}
                 </tr>
             {% endfor %}
         </tbody>

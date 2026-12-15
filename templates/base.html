@@ -9,30 +9,33 @@
 </head>
 <body class="d-flex flex-column min-vh-100 bg-light">
 
+<!-- hlavni horni navigace -->
 <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">SubGuard</a>
+        <a class="navbar-brand fw-bold" href="{{ url_for('public.index') }}">SubGuard</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Menu">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="mainNav">
+            <!-- odkazy podle stavu prihlaseni a role -->
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 {% if current_user.is_authenticated %}
                     <li class="nav-item"><a class="nav-link" href="#">Přehled</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#">Moje portfolio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('portfolio.index') }}">Moje portfolio</a></li>
                     <li class="nav-item"><a class="nav-link" href="#">Kalendář a upomínky</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#">Adresář</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('public.catalog') }}">Adresář</a></li>
                     <li class="nav-item"><a class="nav-link" href="#">Nastavení</a></li>
                     {% if current_user.is_admin %}
                         <li class="nav-item"><a class="nav-link text-danger fw-semibold" href="#">Administrace</a></li>
                     {% endif %}
                 {% else %}
-                    <li class="nav-item"><a class="nav-link" href="#">Adresář</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#">Kalkulačka</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('public.catalog') }}">Adresář</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('public.calculator') }}">Kalkulačka</a></li>
                 {% endif %}
             </ul>
 
+            <!-- prihlaseni, registrace nebo odhlaseni -->
             <div class="d-flex align-items-center gap-2">
                 {% if current_user.is_authenticated %}
                     <span class="text-muted small me-2">Přihlášen: <strong>{{ current_user.prezdivka }}</strong></span>
@@ -48,6 +51,7 @@
     </div>
 </nav>
 
+<!-- hlavni obsah stranky a flash hlasky -->
 <main class="container my-4 flex-grow-1">
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
@@ -63,6 +67,7 @@
     {% block content %}{% endblock %}
 </main>
 
+<!-- paticka aplikace -->
 <footer class="bg-white border-top py-3 mt-auto">
     <div class="container text-muted small d-flex flex-wrap justify-content-between gap-2">
         <span>SubGuard &middot; školní projekt &middot; Ceny jsou orientační</span>
