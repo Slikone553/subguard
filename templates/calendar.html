@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Kalendář a upomínky – SubGuard{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-4">Kalendář plateb a upomínky</h1>
+
+<div class="row g-4">
+    <!-- levy sloupec: notifikace a upominky v aplikaci -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Upozornění v aplikaci</h2>
+                    {% if neprectene_upominky_pocet > 0 %}
+                        <form method="post" action="{{ url_for('dashboard.mark_all_reminders_read') }}" class="m-0">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Označit vše jako přečtené</button>
+                        </form>
+                    {% endif %}
+                </div>
+
+                {% if upominky %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for u in upominky %}
+                            <div class="border rounded p-3 reminder-item {{ 'bg-light text-muted' if u.precteno_v_aplikaci else 'bg-white border-warning' }}"
+                                 data-reminder-id="{{ u.id_upominky }}">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        {% if u.typ_udalosti == "KONEC_TRIALU" %}
+                                            <span class="badge text-bg-warning mb-1">Konec Free Trialu</span>
+                                        {% else %}
+                                            <span class="badge text-bg-primary mb-1">Blížící se platba</span>
+                                        {% endif %}
+                                        <div class="small fw-semibold">{{ u.text_upozorneni }}</div>
+                                        <div class="small text-muted">Termín: {{ u.datum_udalosti.strftime('%d.%m.%Y') }}</div>
+                                    </div>
+                                    <div class="reminder-action text-nowrap">
+                                        {% if u.precteno_v_aplikaci %}
+                                            <span class="badge text-bg-secondary">Přečteno</span>
+                                        {% else %}
+                                            <button type="button" class="btn btn-dark btn-sm btn-mark-read"
+                                                    data-id="{{ u.id_upominky }}">Přečteno</button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">
+                        Zatím nemáte žádné upomínky. Vytvářejí se automaticky podle nastaveného předstihu ve dnech.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- pravy sloupec: chronologicky prehled terminu -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5 fw-bold mb-3">Nadcházející termíny</h2>
+
+                {% if udalosti %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Datum</th>
+                                    <th>Služba</th>
+                                    <th class="text-end">Můj podíl</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in udalosti %}
+                                    <tr>
+                                        <td class="text-nowrap small">
+                                            <div class="fw-bold">{{ item.datum.strftime('%d.%m.%Y') }}</div>
+                                            {% if item.dny == 0 %}
+                                                <span class="badge text-bg-danger">Dnes</span>
+                                            {% elif item.dny > 0 and item.dny <= 3 %}
+                                                <span class="badge text-bg-warning">Za {{ item.dny }} dnů</span>
+                                            {% elif item.dny > 3 %}
+                                                <span class="text-muted">Za {{ item.dny }} dnů</span>
+                                            {% else %}
+                                                <span class="badge text-bg-secondary">Po termínu</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">{{ item.odber.vlastni_oznaceni }}</div>
+                                            {% if item.typ == "KONEC_TRIALU" %}
+                                                <span class="badge text-bg-warning">Konec Free Trialu</span>
+                                            {% else %}
+                                                <span class="badge text-bg-light border">{{ item.odber.kategorie.nazev_kategorie }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end fw-bold text-nowrap">
+                                            {{ "%.2f"|format(item.castka_czk) }} Kč
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">Nemáte žádná aktivní předplatná ani zkušební období.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reminders.js') }}"></script>
+{% endblock %}
