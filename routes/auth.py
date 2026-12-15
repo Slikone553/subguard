@@ -7,10 +7,11 @@ from services.security import hash_password, verify_password
 auth_bp = Blueprint("auth", __name__)
 
 
+# registrace noveho uzivatelskeho uctu
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("index"))
+        return redirect(url_for("public.index"))
 
     if request.method == "POST":
         prezdivka = request.form.get("prezdivka", "").strip()
@@ -18,6 +19,7 @@ def register():
         heslo = request.form.get("heslo", "")
         heslo_znovu = request.form.get("heslo_znovu", "")
 
+        # zakladni validace vstupu
         if not prezdivka or not email or not heslo:
             flash("Vyplňte prosím všechna povinná pole.", "danger")
             return render_template("register.html", prezdivka=prezdivka, email=email)
@@ -30,6 +32,7 @@ def register():
             flash("Zadaná hesla se neshodují.", "danger")
             return render_template("register.html", prezdivka=prezdivka, email=email)
 
+        # kontrola unikatnosti emailu a prezdivky
         if UzivatelskyUcet.query.filter_by(email=email).first():
             flash("Tento e-mail je už registrovaný.", "danger")
             return render_template("register.html", prezdivka=prezdivka, email=email)
@@ -38,6 +41,7 @@ def register():
             flash("Tato přezdívka je už obsazená.", "danger")
             return render_template("register.html", prezdivka=prezdivka, email=email)
 
+        # ulozeni uctu s argon2 hashem hesla
         novy_ucet = UzivatelskyUcet(
             prezdivka=prezdivka,
             email=email,
@@ -50,15 +54,16 @@ def register():
 
         login_user(novy_ucet)
         flash("Účet byl úspěšně vytvořen. Vítejte v SubGuard!", "success")
-        return redirect(url_for("index"))
+        return redirect(url_for("public.index"))
 
     return render_template("register.html")
 
 
+# prihlaseni existujiciho uzivatele
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("index"))
+        return redirect(url_for("public.index"))
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -76,14 +81,15 @@ def login():
         login_user(ucet)
         flash(f"Vítejte zpět, {ucet.prezdivka}!", "success")
         next_page = request.args.get("next")
-        return redirect(next_page or url_for("index"))
+        return redirect(next_page or url_for("public.index"))
 
     return render_template("login.html")
 
 
+# odhlaseni prihlaseneho uzivatele
 @auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
     flash("Byli jste úspěšně odhlášeni.", "info")
-    return redirect(url_for("index"))
+    return redirect(url_for("public.index"))
