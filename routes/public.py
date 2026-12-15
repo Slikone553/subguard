@@ -66,3 +66,59 @@ def provider_detail(poskytovatel_id):
         poskytovatel=poskytovatel,
         tarify_s_podilem=tarify_s_podilem,
     )
+
+# zobrazeni verejne kalkulacky predplatnych
+@public_bp.route("/kalkulacka")
+def calculator():
+    # nacteni aktivnich tarifu z katalogu serazenych podle sluzby a ceny
+    tarify = (
+        SablonaTarifu.query.join(SablonaPoskytovatele)
+        .filter(SablonaPoskytovatele.aktivni_v_katalogu.is_(True))
+        .order_by(SablonaPoskytovatele.nazev_sluzby.asc(), SablonaTarifu.orientacni_cena.asc())
+        .all()
+    )
+    return render_template("calculator.html", tarify=tarify)
+
+
+# json endpoint pro vypocet nakladu v kalkulacce
+@public_bp.route("/kalkulacka/vypocet", methods=["POST"])
+def calculator_compute():
+    data = request.get_json(silent=True) or {}
+    tarif_ids = data.get("tarif_ids", [])
+
+    # validace poctu osob v rozsahu 1 az 10
+    try:
+        pocet_osob = int(data.get("pocet_osob", 1))
+    except (TypeError, ValueError):
+        pocet_osob = 1
+    pocet_osob = max(1, min(10, pocet_osob))
+
+    # pokud neni vybrany zadny tarif, vratime nuly
+    if not isinstance(tarif_ids, list) or not tarif_ids:
+        return jsonify({
+            "mesicne_celkem": 0.0,
+            "rocne_celkem": 0.0,
+            "na_osobu": 0.0,
+            "pocet_osob": pocet_osob,
+        })
+
+    # nacteni vybranych tarifu z databaze
+    tarify = SablonaTarifu.query.filter(SablonaTarifu.id_tarifu.in_(tarif_ids)).all()
+    mesicne_celkem = Decimal("0.00")
+
+    # prepocet kazdeho tarifu na mesicni naklad v CZK podle kurzu
+    for t in tarify:
+        kurz = t.mena.kurz_vuci_czk if t.mena else Decimal("1.0000")
+        mesice = Decimal("12") if t.vychozi_cyklus == "ROK" else Decimal("1")
+        mesicne_celkem += (t.orientacni_cena * kurz) / mesice
+
+    # vypocet rocni castky a podilu na jednu osobu
+    rocne_celkem = mesicne_celkem * Decimal("12")
+    na_osobu = mesicne_celkem / Decimal(pocet_osob)
+
+    return jsonify({
+        "mesicne_celkem": float(mesicne_celkem.quantize(Decimal("0.01"))),
+        "rocne_celkem": float(rocne_celkem.quantize(Decimal("0.01"))),
+        "na_osobu": float(na_osobu.quantize(Decimal("0.01"))),
+        "pocet_osob": pocet_osob,
+    })

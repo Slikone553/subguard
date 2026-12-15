@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Kalkulačka předplatných – SubGuard{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-1">Kalkulačka předplatných</h1>
+<p class="text-muted mb-4">Funguje bez registrace. Nic se neukládá, cizí měny se automaticky přepočítávají na CZK.</p>
+
+<div class="row g-4">
+    <!-- levy sloupec: vyber sluzeb a poctu osob -->
+    <div class="col-lg-8">
+        <h2 class="h6 fw-bold mb-3">1. Vyberte služby</h2>
+        <div class="d-flex flex-column gap-2 mb-4">
+            {% for t in tarify %}
+                <label class="card shadow-sm p-3 d-flex flex-row align-items-center justify-content-between gap-3 cursor-pointer">
+                    <div class="d-flex align-items-center gap-3">
+                        <input type="checkbox" class="form-check-input m-0 calc-tariff" value="{{ t.id_tarifu }}">
+                        <!-- logo sluzby nebo zalozni ikona s prvnim pismenem -->
+                        {% if t.poskytovatel.url_loga %}
+                            <img src="{{ t.poskytovatel.url_loga }}" alt="{{ t.poskytovatel.nazev_sluzby }}" class="service-logo">
+                        {% else %}
+                            <div class="logo-fallback">{{ t.poskytovatel.nazev_sluzby[0]|upper }}</div>
+                        {% endif %}
+                        <div>
+                            <div class="fw-bold">{{ t.poskytovatel.nazev_sluzby }}</div>
+                            <div class="text-muted small">{{ t.nazev_tarifu }} &middot; {{ "měsíčně" if t.vychozi_cyklus == "MESIC" else "ročně" }}</div>
+                        </div>
+                    </div>
+                    <div class="fw-bold text-nowrap">
+                        {{ "%.0f"|format(t.orientacni_cena) }} {{ "Kč" if t.kod_meny == "CZK" else t.kod_meny }}
+                    </div>
+                </label>
+            {% endfor %}
+        </div>
+
+        <!-- vyber poctu podilniku -->
+        <h2 class="h6 fw-bold mb-2">2. Počet osob v domácnosti</h2>
+        <select id="pocetOsob" class="form-select" style="max-width: 220px;">
+            {% for n in range(1, 11) %}
+                <option value="{{ n }}">{{ n }} {{ "osoba" if n == 1 else ("osoby" if n < 5 else "osob") }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- pravy sloupec: prubezny vysledek vypoctu -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm sticky-top" style="top: 80px;">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Výsledek</h2>
+                <div class="mb-3">
+                    <div class="text-muted small">Měsíčně celkem</div>
+                    <div class="fs-3 fw-bold" id="resMesicne">0 Kč</div>
+                </div>
+                <div class="mb-3">
+                    <div class="text-muted small">Ročně celkem</div>
+                    <div class="fs-3 fw-bold" id="resRocne">0 Kč</div>
+                </div>
+                <div class="mb-4">
+                    <div class="text-muted small">Na osobu (<span id="resOsobLabel">1 osoba</span>)</div>
+                    <div class="fs-4 fw-bold text-primary" id="resNaOsobu">0 Kč / měs.</div>
+                </div>
+                {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-dark w-100">Chci si to evidovat – registrace</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- pripojeni skriptu pro zivy prepocet kalkulacky -->
+<script src="{{ url_for('static', filename='js/calculator.js') }}"></script>
+{% endblock %}
