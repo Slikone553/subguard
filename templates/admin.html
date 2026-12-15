@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Administrace – SubGuard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Administrace</h1>
+        <p class="text-muted small mb-0">Správa katalogu šablon, kurzovního lístku ČNB a uživatelských účtů.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{{ url_for('admin.sync_logos') }}" class="m-0">
+            <button type="submit" class="btn btn-outline-dark btn-sm">Načíst loga katalogu</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.sync_cnb') }}" class="m-0">
+            <button type="submit" class="btn btn-dark btn-sm">Synchronizovat kurzy ČNB</button>
+        </form>
+    </div>
+</div>
+
+<!-- 1. sekce: aktualni kurzy CNB -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Kurzovní lístek ČNB</h2>
+        <div class="row g-3">
+            {% for k in kurzy %}
+                <div class="col-12 col-sm-4">
+                    <div class="border rounded p-3 bg-light">
+                        <div class="small text-muted">{{ k.kod_meny }} / CZK</div>
+                        <div class="fs-5 fw-bold">{{ "%.4f"|format(k.kurz_vuci_czk) }} Kč</div>
+                        <div class="small text-muted">
+                            Aktualizace: {{ k.datum_synchronizace.strftime('%d.%m.%Y %H:%M') if k.datum_synchronizace else '-' }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 2. sekce: pridani noveho poskytovatele -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Přidat poskytovatele do katalogu</h2>
+        <form method="post" action="{{ url_for('admin.add_provider') }}" class="row g-3">
+            <div class="col-md-3">
+                <label for="nazev_sluzby" class="form-label small">Název služby *</label>
+                <input type="text" class="form-control" id="nazev_sluzby" name="nazev_sluzby" placeholder="Např. Apple TV+" required>
+            </div>
+            <div class="col-md-3">
+                <label for="webova_domena" class="form-label small">Webová doména *</label>
+                <input type="text" class="form-control" id="webova_domena" name="webova_domena" placeholder="tv.apple.com" required>
+            </div>
+            <div class="col-md-2">
+                <label for="id_kategorie" class="form-label small">Kategorie *</label>
+                <select class="form-select" id="id_kategorie" name="id_kategorie" required>
+                    <option value="">Vyberte...</option>
+                    {% for kat in kategorie %}
+                        <option value="{{ kat.id_kategorie }}">{{ kat.nazev_kategorie }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="url_spravy_odberu" class="form-label small">URL správy odběru (volitelné)</label>
+                <div class="d-flex gap-2">
+                    <input type="url" class="form-control" id="url_spravy_odberu" name="url_spravy_odberu" placeholder="https://...">
+                    <button type="submit" class="btn btn-dark text-nowrap">Přidat</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 3. sekce: seznam sablon poskytovatelu -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Šablony poskytovatelů ({{ poskytovatele|length }})</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Služba</th>
+                        <th>Doména</th>
+                        <th>Kategorie</th>
+                        <th>Tarify</th>
+                        <th>Stav</th>
+                        <th class="text-end">Akce</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in poskytovatele %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if p.url_loga %}
+                                        <img src="{{ p.url_loga }}" alt="{{ p.nazev_sluzby }}" class="service-logo">
+                                    {% else %}
+                                        <div class="logo-fallback">{{ p.nazev_sluzby[0]|upper }}</div>
+                                    {% endif %}
+                                    <span class="fw-semibold">{{ p.nazev_sluzby }}</span>
+                                </div>
+                            </td>
+                            <td class="small text-muted">{{ p.webova_domena }}</td>
+                            <td><span class="badge text-bg-light border">{{ p.kategorie.nazev_kategorie }}</span></td>
+                            <td>{{ p.tarify|length }}</td>
+                            <td>
+                                {% if p.aktivni_v_katalogu %}
+                                    <span class="badge text-bg-success">Aktivní</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Skryto</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{{ url_for('admin.edit_provider', poskytovatel_id=p.id_poskytovatele) }}"
+                                       class="btn btn-outline-dark btn-sm">Upravit / Tarify</a>
+                                    <form method="post" action="{{ url_for('admin.toggle_provider', poskytovatel_id=p.id_poskytovatele) }}" class="m-0">
+                                        {% if p.aktivni_v_katalogu %}
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm">Skrýt</button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-outline-success btn-sm">Zobrazit</button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 4. sekce: sprava uzivatelu -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h2 class="h5 fw-bold mb-3">Uživatelské účty ({{ uzivatele|length }})</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Přezdívka</th>
+                        <th>E-mail</th>
+                        <th>Role</th>
+                        <th>Stav</th>
+                        <th class="text-end">Akce</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in uzivatele %}
+                        <tr>
+                            <td>{{ u.id_uctu }}</td>
+                            <td class="fw-semibold">{{ u.prezdivka }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                {% if u.is_admin %}
+                                    <span class="badge text-bg-danger">ADMIN</span>
+                                {% else %}
+                                    <span class="badge text-bg-light border">UZIVATEL</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.aktivni_ucet %}
+                                    <span class="badge text-bg-success">Aktivní</span>
+                                {% else %}
+                                    <span class="badge text-bg-dark">Zablokován</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if u.id_uctu != current_user.id_uctu %}
+                                    <form method="post" action="{{ url_for('admin.toggle_user', ucet_id=u.id_uctu) }}" class="m-0">
+                                        {% if u.aktivni_ucet %}
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Zablokovat</button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-outline-success btn-sm">Odblokovat</button>
+                                        {% endif %}
+                                    </form>
+                                {% else %}
+                                    <span class="text-muted small">Váš účet</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
