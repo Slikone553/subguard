@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ "Nové předplatné" if rezim == "novy" else "Upravit předplatné" }} – SubGuard{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width: 720px;">
+    <div class="card-body p-4">
+        <h1 class="h3 fw-bold mb-3">
+            {{ "Přidat předplatné" if rezim == "novy" else "Upravit předplatné" }}
+        </h1>
+
+        <form method="post">
+            <!-- volitelny vyber sablony pro automaticke predvyplneni -->
+            <div class="mb-3">
+                <label for="id_sablony_tarifu" class="form-label">Předvyplnit ze šablony katalogu (volitelné)</label>
+                {% set sel_tarif = form_data.get('id_sablony_tarifu') or (odber.id_sablony_tarifu|string if odber and odber.id_sablony_tarifu else '') %}
+                <select id="id_sablony_tarifu" name="id_sablony_tarifu" class="form-select">
+                    <option value="">-- Vlastní služba (bez šablony) --</option>
+                    {% for t in tarify %}
+                        {% set popisek_t = t.poskytovatel.nazev_sluzby ~ " – " ~ t.nazev_tarifu ~ " (" ~ ("%.0f"|format(t.orientacni_cena)) ~ " " ~ t.kod_meny ~ ")" %}
+                        {% if sel_tarif == (t.id_tarifu|string) %}
+                            <option value="{{ t.id_tarifu }}" selected>{{ popisek_t }}</option>
+                        {% else %}
+                            <option value="{{ t.id_tarifu }}">{{ popisek_t }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+
+            <hr class="my-3">
+
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label for="vlastni_oznaceni" class="form-label">Název služby *</label>
+                    <input type="text" class="form-control" id="vlastni_oznaceni" name="vlastni_oznaceni"
+                           value="{{ form_data.get('vlastni_oznaceni') or (odber.vlastni_oznaceni if odber else '') }}"
+                           maxlength="80" required>
+                </div>
+
+                <div class="col-md-5">
+                    <label for="id_kategorie" class="form-label">Kategorie *</label>
+                    {% set sel_kat = form_data.get('id_kategorie') or (odber.id_kategorie|string if odber else '') %}
+                    <select id="id_kategorie" name="id_kategorie" class="form-select" required>
+                        <option value="">Vyberte kategorii</option>
+                        {% for kat in kategorie %}
+                            {% if sel_kat == (kat.id_kategorie|string) %}
+                                <option value="{{ kat.id_kategorie }}" selected>{{ kat.nazev_kategorie }}</option>
+                            {% else %}
+                                <option value="{{ kat.id_kategorie }}">{{ kat.nazev_kategorie }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-sm-5">
+                    <label for="uctovana_castka" class="form-label">Účtovaná částka *</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control" id="uctovana_castka" name="uctovana_castka"
+                           value="{{ form_data.get('uctovana_castka') or (odber.uctovana_castka if odber else '') }}" required>
+                </div>
+
+                <div class="col-sm-3">
+                    <label for="kod_meny" class="form-label">Měna *</label>
+                    {% set sel_mena = form_data.get('kod_meny') or (odber.kod_meny if odber else 'CZK') %}
+                    <select id="kod_meny" name="kod_meny" class="form-select" required>
+                        {% for m in meny %}
+                            {% if sel_mena == m.kod_meny %}
+                                <option value="{{ m.kod_meny }}" selected>{{ m.kod_meny }}</option>
+                            {% else %}
+                                <option value="{{ m.kod_meny }}">{{ m.kod_meny }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-sm-4">
+                    <label for="platebni_cyklus" class="form-label">Platební cyklus *</label>
+                    {% set sel_cyklus = form_data.get('platebni_cyklus') or (odber.platebni_cyklus if odber else 'MESIC') %}
+                    {% set cykly = [("MESIC", "Měsíčně"), ("CTVRTLETI", "Čtvrtletně"), ("POLOLETI", "Pololetně"), ("ROK", "Ročně")] %}
+                    <select id="platebni_cyklus" name="platebni_cyklus" class="form-select" required>
+                        {% for kod, nazev in cykly %}
+                            {% if sel_cyklus == kod %}
+                                <option value="{{ kod }}" selected>{{ nazev }}</option>
+                            {% else %}
+                                <option value="{{ kod }}">{{ nazev }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-sm-6">
+                    <label for="pocet_podilniku" class="form-label">Počet podílníků (osob) *</label>
+                    <input type="number" min="1" max="20" class="form-control" id="pocet_podilniku" name="pocet_podilniku"
+                           value="{{ form_data.get('pocet_podilniku') or (odber.pocet_podilniku if odber else 1) }}" required>
+                    <div class="form-text">Zadejte 1 pro samostatný účet, nebo celkový počet osob u rodinného tarifu.</div>
+                </div>
+
+                <div class="col-sm-6">
+                    <label for="termin_dalsi_platby" class="form-label">Termín další platby *</label>
+                    <input type="date" class="form-control" id="termin_dalsi_platby" name="termin_dalsi_platby"
+                           value="{{ form_data.get('termin_dalsi_platby') or (odber.termin_dalsi_platby.isoformat() if odber and odber.termin_dalsi_platby else '') }}"
+                           required>
+                </div>
+
+                <!-- sekce pro rezim free trial -->
+                <div class="col-12">
+                    {% set je_trial = (form_data.get('rezim_free_trial') == 'on') or (not form_data and odber and odber.rezim_free_trial) %}
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="rezim_free_trial" name="rezim_free_trial"
+                               data-checked="{{ '1' if je_trial else '0' }}">
+                        <label class="form-check-label fw-semibold" for="rezim_free_trial">
+                            Hlídač Free Trialu (zkušební období zdarma)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- zobrazeni pole pro konec trialu ridi subscription_form.js -->
+                <div class="col-sm-6" id="trialDateWrapper">
+                    <label for="konec_zkusebni_doby" class="form-label">Konec zkušební doby *</label>
+                    <input type="date" class="form-control" id="konec_zkusebni_doby" name="konec_zkusebni_doby"
+                           value="{{ form_data.get('konec_zkusebni_doby') or (odber.konec_zkusebni_doby.isoformat() if odber and odber.konec_zkusebni_doby else '') }}">
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="{{ url_for('portfolio.index') }}" class="btn btn-outline-secondary">Zrušit</a>
+                <button type="submit" class="btn btn-dark">
+                    {{ "Uložit do portfolia" if rezim == "novy" else "Uložit změny" }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/subscription_form.js') }}"></script>
+{% endblock %}

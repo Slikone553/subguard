@@ -3,6 +3,7 @@ from config import Config
 from extensions import db, login_manager
 from models import UzivatelskyUcet
 from routes.auth import auth_bp
+from routes.portfolio import portfolio_bp
 from routes.public import public_bp
 
 
@@ -17,8 +18,10 @@ def create_app():
     def load_user(user_id):
         return db.session.get(UzivatelskyUcet, int(user_id))
 
+    # registrace blueprintu aplikace
     app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(portfolio_bp)
 
     with app.app_context():
         db.create_all()

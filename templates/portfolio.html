@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Moje portfolio – SubGuard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Moje portfolio</h1>
+        <p class="text-muted small mb-0">
+            Aktivni mesicni naklad ve vyberu: <strong>{{ "%.2f"|format(celkem_mesicne_aktivni) }} Kč</strong>
+        </p>
+    </div>
+    <a href="{{ url_for('portfolio.add_subscription') }}" class="btn btn-dark">+ Přidat předplatné</a>
+</div>
+
+<!-- filtr podle vyhledavani a kategorie -->
+<form method="get" action="{{ url_for('portfolio.index') }}" class="row g-2 mb-3">
+    {% if vybrany_stav %}
+        <input type="hidden" name="stav" value="{{ vybrany_stav }}">
+    {% endif %}
+    <div class="col-12 col-md-5">
+        <input type="text" name="q" class="form-control" value="{{ hledat }}" placeholder="Hledat službu...">
+    </div>
+    <div class="col-12 col-sm-6 col-md-4">
+        <select name="kategorie" class="form-select">
+            <option value="">Všechny kategorie</option>
+            {% for kat in kategorie %}
+                <option value="{{ kat.id_kategorie }}" {% if vybrana_kategorie == kat.id_kategorie %}selected{% endif %}>
+                    {{ kat.nazev_kategorie }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-dark">Filtrovat</button>
+        {% if hledat or vybrana_kategorie or vybrany_stav %}
+            <a href="{{ url_for('portfolio.index') }}" class="btn btn-outline-secondary">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<!-- rychle prepinace podle stavu -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    {% set stavy = [("", "Vše"), ("TRIAL", "Free Trial"), ("AKTIVNI", "Aktivní"), ("POZASTAVENO", "Pozastaveno"), ("UKONCENO", "Ukončeno")] %}
+    {% for kod, popisek in stavy %}
+        <a href="{{ url_for('portfolio.index', stav=kod or None, kategorie=vybrana_kategorie or None, q=hledat or None) }}"
+           class="btn btn-sm rounded-pill {{ 'btn-dark' if vybrany_stav == kod else 'btn-outline-dark' }}">
+            {{ popisek }}
+        </a>
+    {% endfor %}
+</div>
+
+{% if polozky %}
+    <div class="table-responsive bg-white border rounded shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Služba</th>
+                    <th>Stav</th>
+                    <th>Účtováno</th>
+                    <th>Můj měsíční podíl</th>
+                    <th>Termín</th>
+                    <th class="text-end">Akce</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in polozky %}
+                    {% set o = item.odber %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ o.vlastni_oznaceni }}</div>
+                            <span class="badge text-bg-light border">{{ o.kategorie.nazev_kategorie }}</span>
+                            {% if o.pocet_podilniku > 1 %}
+                                <span class="badge text-bg-light border">Sdíleno: {{ o.pocet_podilniku }} os.</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if o.stav_odberu == "TRIAL" %}
+                                <span class="badge text-bg-warning">Free Trial</span>
+                            {% elif o.stav_odberu == "AKTIVNI" %}
+                                <span class="badge text-bg-success">Aktivní</span>
+                            {% elif o.stav_odberu == "POZASTAVENO" %}
+                                <span class="badge text-bg-secondary">Pozastaveno</span>
+                            {% else %}
+                                <span class="badge text-bg-dark">Ukončeno</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            {{ "%.2f"|format(o.uctovana_castka) }} {{ "Kč" if o.kod_meny == "CZK" else o.kod_meny }}
+                            <div class="text-muted small">{{ o.platebni_cyklus|lower }}</div>
+                        </td>
+                        <td class="fw-bold text-nowrap">
+                            {{ "%.2f"|format(item.mesicni_czk) }} Kč / měs.
+                        </td>
+                        <td class="text-nowrap small">
+                            {% if o.stav_odberu == "TRIAL" and o.konec_zkusebni_doby %}
+                                <div>Trial do: <strong>{{ o.konec_zkusebni_doby.strftime('%d.%m.%Y') }}</strong></div>
+                                {% if item.dny_trial is not none %}
+                                    <span class="badge {{ 'text-bg-danger' if item.dny_trial <= 3 else 'text-bg-warning' }}">
+                                        zbývá {{ item.dny_trial }} dnů
+                                    </span>
+                                {% endif %}
+                            {% elif o.stav_odberu == "UKONCENO" %}
+                                <div>Ukončeno: {{ o.datum_ukonceni.strftime('%d.%m.%Y') if o.datum_ukonceni else '-' }}</div>
+                                {% if o.usetrena_castka %}
+                                    <span class="text-success fw-semibold">Ušetřeno {{ "%.2f"|format(o.usetrena_castka) }} Kč</span>
+                                {% endif %}
+                            {% else %}
+                                <div>Platba: <strong>{{ o.termin_dalsi_platby.strftime('%d.%m.%Y') }}</strong></div>
+                                {% if item.dny_platba is not none and o.stav_odberu == "AKTIVNI" %}
+                                    <span class="text-muted">
+                                        {{ "dnes" if item.dny_platba == 0 else ("za " ~ item.dny_platba ~ " dnů" if item.dny_platba > 0 else "po termínu") }}
+                                    </span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <a href="{{ url_for('portfolio.edit_subscription', odber_id=o.id_odberu) }}"
+                                   class="btn btn-outline-dark btn-sm">Upravit</a>
+
+                                {% if o.stav_odberu == "AKTIVNI" %}
+                                    <form method="post" action="{{ url_for('portfolio.change_status', odber_id=o.id_odberu) }}" class="m-0">
+                                        <input type="hidden" name="novy_stav" value="POZASTAVENO">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Pozastavit</button>
+                                    </form>
+                                {% elif o.stav_odberu in ("POZASTAVENO", "UKONCENO") %}
+                                    <form method="post" action="{{ url_for('portfolio.change_status', odber_id=o.id_odberu) }}" class="m-0">
+                                        <input type="hidden" name="novy_stav" value="AKTIVNI">
+                                        <button type="submit" class="btn btn-outline-success btn-sm">Obnovit</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if o.stav_odberu != "UKONCENO" %}
+                                    <form method="post" action="{{ url_for('portfolio.change_status', odber_id=o.id_odberu) }}" class="m-0">
+                                        <input type="hidden" name="novy_stav" value="UKONCENO">
+                                        <button type="submit" class="btn btn-outline-warning btn-sm">Ukončit</button>
+                                    </form>
+                                {% endif %}
+
+                                <form method="post" action="{{ url_for('portfolio.delete_subscription', odber_id=o.id_odberu) }}"
+                                      class="m-0" onsubmit="return confirm('Opravdu chcete smazat toto předplatné?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Smazat</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="text-muted mb-3">Zatím zde nemáte žádná předplatná.</p>
+            <a href="{{ url_for('portfolio.add_subscription') }}" class="btn btn-dark">Přidat první předplatné</a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
