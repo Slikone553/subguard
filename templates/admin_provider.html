@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Správa {{ poskytovatel.nazev_sluzby }} – SubGuard{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary btn-sm">&larr; Zpět do administrace</a>
+</div>
+
+<div class="row g-4">
+    <!-- levy sloupec: zakladni udaje poskytovatele -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    {% if poskytovatel.url_loga %}
+                        <img src="{{ poskytovatel.url_loga }}" alt="{{ poskytovatel.nazev_sluzby }}" class="service-logo">
+                    {% else %}
+                        <div class="logo-fallback">{{ poskytovatel.nazev_sluzby[0]|upper }}</div>
+                    {% endif %}
+                    <h1 class="h4 fw-bold mb-0">{{ poskytovatel.nazev_sluzby }}</h1>
+                </div>
+
+                <form method="post" action="{{ url_for('admin.edit_provider', poskytovatel_id=poskytovatel.id_poskytovatele) }}">
+                    <div class="mb-3">
+                        <label for="nazev_sluzby" class="form-label">Název služby *</label>
+                        <input type="text" class="form-control" id="nazev_sluzby" name="nazev_sluzby"
+                               value="{{ poskytovatel.nazev_sluzby }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="webova_domena" class="form-label">Webová doména *</label>
+                        <input type="text" class="form-control" id="webova_domena" name="webova_domena"
+                               value="{{ poskytovatel.webova_domena }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_kategorie" class="form-label">Kategorie *</label>
+                        <select class="form-select" id="id_kategorie" name="id_kategorie" required>
+                            {% for kat in kategorie %}
+                                {% if kat.id_kategorie == poskytovatel.id_kategorie %}
+                                    <option value="{{ kat.id_kategorie }}" selected>{{ kat.nazev_kategorie }}</option>
+                                {% else %}
+                                    <option value="{{ kat.id_kategorie }}">{{ kat.nazev_kategorie }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="url_spravy_odberu" class="form-label">URL správy odběru</label>
+                        <input type="url" class="form-control" id="url_spravy_odberu" name="url_spravy_odberu"
+                               value="{{ poskytovatel.url_spravy_odberu or '' }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="aktivni_v_katalogu" class="form-label">Viditelnost v katalogu</label>
+                        <select class="form-select" id="aktivni_v_katalogu" name="aktivni_v_katalogu">
+                            {% if poskytovatel.aktivni_v_katalogu %}
+                                <option value="1" selected>Aktivní v katalogu</option>
+                                <option value="0">Skryto z katalogu</option>
+                            {% else %}
+                                <option value="1">Aktivní v katalogu</option>
+                                <option value="0" selected>Skryto z katalogu</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="obnovit_logo" name="obnovit_logo" value="1">
+                        <label class="form-check-label small" for="obnovit_logo">
+                            Znovu stáhnout logo podle domény
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100">Uložit změny poskytovatele</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- pravy sloupec: sprava orientacnich tarifu -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Orientační tarify</h2>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarif</th>
+                                <th>Cena</th>
+                                <th>Cyklus</th>
+                                <th>Osob</th>
+                                <th class="text-end">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in poskytovatel.tarify %}
+                                <tr>
+                                    <td class="fw-semibold">{{ t.nazev_tarifu }}</td>
+                                    <td>{{ "%.2f"|format(t.orientacni_cena) }} {{ t.kod_meny }}</td>
+                                    <td>{{ "Měsíčně" if t.vychozi_cyklus == "MESIC" else "Ročně" }}</td>
+                                    <td>{{ t.doporuceny_pocet_osob }}</td>
+                                    <td class="text-end">
+                                        <form method="post" action="{{ url_for('admin.delete_tariff', tarif_id=t.id_tarifu) }}"
+                                              class="m-0" onsubmit="return confirm('Opravdu smazat tento tarif?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Smazat</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-muted text-center py-3">Zatím nejsou přidány žádné tarify.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- formular pro pridani noveho tarifu -->
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3">Přidat nový tarif</h2>
+                <form method="post" action="{{ url_for('admin.add_tariff', poskytovatel_id=poskytovatel.id_poskytovatele) }}" class="row g-3">
+                    <div class="col-md-5">
+                        <label for="nazev_tarifu" class="form-label small">Název tarifu *</label>
+                        <input type="text" class="form-control" id="nazev_tarifu" name="nazev_tarifu" placeholder="Např. Family" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="orientacni_cena" class="form-label small">Orientační cena *</label>
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="orientacni_cena" name="orientacni_cena" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="kod_meny" class="form-label small">Měna *</label>
+                        <select class="form-select" id="kod_meny" name="kod_meny" required>
+                            {% for m in meny %}
+                                <option value="{{ m.kod_meny }}">{{ m.kod_meny }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="vychozi_cyklus" class="form-label small">Cyklus *</label>
+                        <select class="form-select" id="vychozi_cyklus" name="vychozi_cyklus" required>
+                            <option value="MESIC">Měsíčně</option>
+                            <option value="ROK">Ročně</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="doporuceny_pocet_osob" class="form-label small">Doporučený počet osob *</label>
+                        <input type="number" min="1" max="20" class="form-control" id="doporuceny_pocet_osob"
+                               name="doporuceny_pocet_osob" value="1" required>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-dark w-100">Přidat tarif</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
