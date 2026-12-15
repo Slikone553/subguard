@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Přehled – SubGuard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Finanční přehled</h1>
+        <p class="text-muted small mb-0">Všechny částky jsou přepočítány na váš osobní podíl v CZK dle kurzu ČNB.</p>
+    </div>
+    <a href="{{ url_for('portfolio.add_subscription') }}" class="btn btn-dark">+ Přidat předplatné</a>
+</div>
+
+<!-- upozorneni na neprectene upominky -->
+{% if neprectene %}
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Máte {{ neprectene|length }} nepřečtených upozornění</strong>
+            (blížící se platby nebo konec Free Trialu).
+        </div>
+        <a href="{{ url_for('dashboard.calendar') }}" class="btn btn-sm btn-outline-dark">Zobrazit upomínky &rarr;</a>
+    </div>
+{% endif %}
+
+<!-- souhrnne karty statistik -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Měsíční náklad (aktivní)</div>
+                <div class="fs-3 fw-bold">{{ "%.2f"|format(mesicni_naklad) }} Kč</div>
+                <div class="text-muted small">Aktivních odběrů: {{ pocet_aktivnich }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Roční projekce</div>
+                <div class="fs-3 fw-bold">{{ "%.2f"|format(rocni_projekce) }} Kč</div>
+                <div class="text-muted small">Při současném nastavení</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Aktivní Free Trialy</div>
+                <div class="fs-3 fw-bold text-warning">{{ pocet_trialu }}</div>
+                <div class="text-muted small">Hlídané zkušební verze</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Ušetřeno ukončením</div>
+                <div class="fs-3 fw-bold text-success">{{ "%.2f"|format(celkova_uspora) }} Kč</div>
+                <div class="text-muted small">Zrušené služby a trialy</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- karta mesicniho rozpoctoveho stropu (Budget Cap) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h6 fw-bold mb-0">Měsíční rozpočtový strop (Budget Cap)</h2>
+            <a href="{{ url_for('dashboard.settings') }}" class="btn btn-outline-secondary btn-sm">Upravit strop</a>
+        </div>
+
+        {% if strop_info %}
+            <div class="d-flex justify-content-between small mb-1">
+                <span>Aktuálně: <strong>{{ "%.2f"|format(mesicni_naklad) }} Kč</strong></span>
+                <span>Limit: <strong>{{ "%.2f"|format(strop_info.strop) }} Kč</strong> ({{ strop_info.procento }} %)</span>
+            </div>
+            <div class="progress mb-2" style="height: 12px;">
+                <div id="budgetProgressBar"
+                     class="progress-bar bg-{{ strop_info.stav }}"
+                     role="progressbar"
+                     data-width="{{ strop_info.sirka_baru }}">
+                </div>
+            </div>
+            <div class="small text-{{ strop_info.stav }} fw-semibold">{{ strop_info.zprava }}</div>
+        {% else %}
+            <p class="text-muted small mb-0">
+                Nemáte nastavený měsíční strop. Nastavte si ho v sekci <a href="{{ url_for('dashboard.settings') }}">Nastavení</a>.
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- graf rozlozeni nakladu a nejblizsi terminy -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6 fw-bold mb-3">Rozložení měsíčních nákladů dle kategorií</h2>
+                <div id="chartContainer" class="d-flex justify-content-center align-items-center" style="min-height: 260px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                <p id="chartEmptyMsg" class="text-muted text-center small my-5 d-none">
+                    Zatím nemáte žádná aktivní placená předplatná pro vykreslení grafu.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold mb-0">Nejbližší termíny</h2>
+                    <a href="{{ url_for('dashboard.calendar') }}" class="btn btn-outline-dark btn-sm">Celý kalendář &rarr;</a>
+                </div>
+
+                {% if blizici_se %}
+                    <div class="list-group list-group-flush">
+                        {% for u in blizici_se %}
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="fw-semibold">{{ u.odber.vlastni_oznaceni }}</div>
+                                    <div class="small text-muted">
+                                        {% if u.typ == "KONEC_TRIALU" %}
+                                            <span class="badge text-bg-warning me-1">Konec Free Trialu</span>
+                                        {% else %}
+                                            <span class="badge text-bg-light border me-1">Platba</span>
+                                        {% endif %}
+                                        {{ u.datum.strftime('%d.%m.%Y') }}
+                                        {% if u.dny == 0 %}
+                                            (dnes)
+                                        {% elif u.dny > 0 %}
+                                            (za {{ u.dny }} dnů)
+                                        {% else %}
+                                            (po termínu)
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="fw-bold text-nowrap">{{ "%.2f"|format(u.castka_czk) }} Kč</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">Žádné naplánované platby ani zkušební období.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
