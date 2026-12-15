@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Nastavení účtu – SubGuard{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-4">Nastavení účtu</h1>
+
+<div class="row g-4">
+    <!-- nastaveni profilu, rozpoctoveho stropu a upominek -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Profil a hlídání rozpočtu</h2>
+                <form method="post" action="{{ url_for('dashboard.settings') }}">
+                    <input type="hidden" name="akce" value="profil">
+
+                    <div class="mb-3">
+                        <label class="form-label">E-mail</label>
+                        <input type="email" class="form-control" value="{{ current_user.email }}" disabled>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="prezdivka" class="form-label">Přezdívka *</label>
+                        <input type="text" class="form-control" id="prezdivka" name="prezdivka"
+                               value="{{ current_user.prezdivka }}" maxlength="60" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="mesicni_strop" class="form-label">Měsíční rozpočtový strop (Kč)</label>
+                        <input type="number" step="0.01" min="1" class="form-control" id="mesicni_strop"
+                               name="mesicni_strop"
+                               value="{{ current_user.mesicni_strop if current_user.mesicni_strop else '' }}"
+                               placeholder="Např. 1500">
+                        <div class="form-text">Ponechte prázdné, pokud nechcete limit hlídat. Varování se zobrazí při 80 % a 100 %.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="dny_predstihu_upominky" class="form-label">Předstih upomínek (dny) *</label>
+                        <input type="number" min="0" max="30" class="form-control" id="dny_predstihu_upominky"
+                               name="dny_predstihu_upominky" value="{{ current_user.dny_predstihu_upominky }}" required>
+                        <div class="form-text">Kolik dnů před platbou nebo koncem Free Trialu se vytvoří upozornění.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark">Uložit nastavení</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- zmena prihlasovaciho hesla -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Změna hesla</h2>
+                <form method="post" action="{{ url_for('dashboard.settings') }}">
+                    <input type="hidden" name="akce" value="heslo">
+
+                    <div class="mb-3">
+                        <label for="stare_heslo" class="form-label">Současné heslo *</label>
+                        <input type="password" class="form-control" id="stare_heslo" name="stare_heslo" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nove_heslo" class="form-label">Nové heslo (alespoň 8 znaků) *</label>
+                        <input type="password" class="form-control" id="nove_heslo" name="nove_heslo" minlength="8" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="nove_heslo_znovu" class="form-label">Nové heslo znovu *</label>
+                        <input type="password" class="form-control" id="nove_heslo_znovu" name="nove_heslo_znovu" minlength="8" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-dark">Změnit heslo</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

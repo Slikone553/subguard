@@ -11,7 +11,7 @@ auth_bp = Blueprint("auth", __name__)
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("public.index"))
+        return redirect(url_for("dashboard.index"))
 
     if request.method == "POST":
         prezdivka = request.form.get("prezdivka", "").strip()
@@ -54,7 +54,7 @@ def register():
 
         login_user(novy_ucet)
         flash("Účet byl úspěšně vytvořen. Vítejte v SubGuard!", "success")
-        return redirect(url_for("public.index"))
+        return redirect(url_for("dashboard.index"))
 
     return render_template("register.html")
 
@@ -63,7 +63,7 @@ def register():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("public.index"))
+        return redirect(url_for("dashboard.index"))
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -81,7 +81,7 @@ def login():
         login_user(ucet)
         flash(f"Vítejte zpět, {ucet.prezdivka}!", "success")
         next_page = request.args.get("next")
-        return redirect(next_page or url_for("public.index"))
+        return redirect(next_page or url_for("dashboard.index"))
 
     return render_template("login.html")
 
