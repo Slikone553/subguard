@@ -1,8 +1,9 @@
-from flask import Flask
+from flask import Flask, render_template
 from flask_login import current_user
 from config import Config
 from extensions import db, login_manager
 from models import UpominkaPlatby, UzivatelskyUcet
+from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.dashboard import dashboard_bp
 from routes.portfolio import portfolio_bp
@@ -31,11 +32,21 @@ def create_app():
             pocet = 0
         return {"neprectene_upominky_pocet": pocet}
 
-    # registrace blueprintu aplikace
+    # registrace vsech blueprintu aplikace
     app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(portfolio_bp)
     app.register_blueprint(dashboard_bp)
+    app.register_blueprint(admin_bp)
+
+    # vlastni chybove stranky 403 a 404
+    @app.errorhandler(403)
+    def forbidden(_error):
+        return render_template("403.html"), 403
+
+    @app.errorhandler(404)
+    def page_not_found(_error):
+        return render_template("404.html"), 404
 
     with app.app_context():
         db.create_all()
