@@ -1,8 +1,10 @@
 from flask import Flask
+from flask_login import current_user
 from config import Config
 from extensions import db, login_manager
-from models import UzivatelskyUcet
+from models import UpominkaPlatby, UzivatelskyUcet
 from routes.auth import auth_bp
+from routes.dashboard import dashboard_bp
 from routes.portfolio import portfolio_bp
 from routes.public import public_bp
 
@@ -18,10 +20,22 @@ def create_app():
     def load_user(user_id):
         return db.session.get(UzivatelskyUcet, int(user_id))
 
+    # predani poctu neprectenych upominek do vsech sablon (odznak v menu)
+    @app.context_processor
+    def inject_unread_reminders():
+        if current_user.is_authenticated:
+            pocet = UpominkaPlatby.query.filter_by(
+                id_uctu=current_user.id_uctu, precteno_v_aplikaci=False
+            ).count()
+        else:
+            pocet = 0
+        return {"neprectene_upominky_pocet": pocet}
+
     # registrace blueprintu aplikace
     app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(portfolio_bp)
+    app.register_blueprint(dashboard_bp)
 
     with app.app_context():
         db.create_all()
