@@ -34,3 +34,11 @@ body {
     border: 1px solid #e5e7eb;
     padding: 4px;
 }
+
+
+/* zvyrazneni aktivni polozky v horni navigaci */
+.navbar .nav-link.active {
+    color: #0f172a;
+    font-weight: 600;
+    border-bottom: 2px solid currentColor;
+}
