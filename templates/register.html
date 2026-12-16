@@ -1,24 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Přihlášení – SubGuard{% endblock %}
+{% block title %}Registrace – SubGuard{% endblock %}
 
 {% block content %}
 <div class="card shadow-sm auth-card">
     <div class="card-body p-4">
-        <h1 class="h3 mb-4">Přihlášení</h1>
-        <form method="post" action="{{ url_for('auth.login') }}">
+        <h1 class="h3 mb-4">Registrace</h1>
+        <form method="post" action="{{ url_for('auth.register') }}">
+            <div class="mb-3">
+                <label for="prezdivka" class="form-label">Přezdívka</label>
+                <input type="text" class="form-control" id="prezdivka" name="prezdivka"
+                       value="{{ prezdivka or '' }}" maxlength="60" placeholder="Janek" required>
+            </div>
             <div class="mb-3">
                 <label for="email" class="form-label">E-mail</label>
                 <input type="email" class="form-control" id="email" name="email"
-                       value="{{ email or '' }}" placeholder="jan.novak@email.cz" required>
+                       value="{{ email or '' }}" maxlength="120" placeholder="jan.novak@email.cz" required>
+            </div>
+            <div class="mb-3">
+                <label for="heslo" class="form-label">Heslo</label>
+                <input type="password" class="form-control" id="heslo" name="heslo"
+                       minlength="8" required>
+                <div class="form-text">Alespoň 8 znaků.</div>
             </div>
             <div class="mb-4">
-                <label for="heslo" class="form-label">Heslo</label>
-                <input type="password" class="form-control" id="heslo" name="heslo" required>
+                <label for="heslo_znovu" class="form-label">Heslo znovu</label>
+                <input type="password" class="form-control" id="heslo_znovu" name="heslo_znovu"
+                       minlength="8" required>
             </div>
-            <button type="submit" class="btn btn-dark w-100">Přihlásit se</button>
+            <button type="submit" class="btn btn-dark w-100">Vytvořit účet</button>
         </form>
         <p class="text-center text-muted small mt-3 mb-0">
-            Nemáte účet? <a href="{{ url_for('auth.register') }}">Zaregistrujte se</a>
+            Máte už účet? <a href="{{ url_for('auth.login') }}">Přihlaste se</a>
         </p>
     </div>
 </div>
