@@ -74,9 +74,10 @@ def _zpracuj_formular(form):
     if cyklus not in POVOLENE_CYKLY:
         chyby.append("Vyberte platny platebni cyklus.")
 
+    # validace poctu podilniku v povolenem rozsahu 1 az 10
     podilnici = form.get("pocet_podilniku", type=int)
-    if not podilnici or podilnici < 1 or podilnici > 20:
-        chyby.append("Pocet podilniku musi byt mezi 1 a 20.")
+    if not podilnici or podilnici < 1 or podilnici > 10:
+        chyby.append("Pocet podilniku musi byt mezi 1 a 10.")
 
     rezim_trial = form.get("rezim_free_trial") == "on"
     konec_trialu = None

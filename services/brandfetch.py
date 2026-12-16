@@ -1,8 +1,11 @@
 import os
 import requests
+from flask import current_app
+
+BRANDFETCH_API_URL = "https://api.brandfetch.io/v2/brands/{domain}"
 
 
-# ocisteni zadane domeny od protokolu a lomiteka
+# ocisteni zadane domeny od protokolu a cesty
 def vycisti_domenu(domena: str) -> str:
     cista = (domena or "").strip().lower()
     for prefix in ("https://", "http://", "www."):
@@ -11,31 +14,67 @@ def vycisti_domenu(domena: str) -> str:
     return cista.split("/")[0].strip()
 
 
-# ziskani URL loga pres Brandfetch Logo API nebo zalozni favicon s bezpecnym fallbackem
+# nacteni API klice z konfigurace Flasku nebo prostredi (.env)
+def _ziskej_api_klic() -> str:
+    klic = ""
+    try:
+        klic = current_app.config.get("BRANDFETCH_API_KEY") or ""
+    except RuntimeError:
+        klic = ""
+    if not klic:
+        klic = os.getenv("BRANDFETCH_API_KEY", "")
+    return klic.strip()
+
+
+# vyber nejvhodnejsi verejne URL obrazku z odpovedi Brandfetch API
+def _vyber_url_z_odpovedi(data: dict) -> str:
+    loga = data.get("logos") or []
+    preferovane_typy = ("icon", "symbol", "logo")
+    preferovane_formaty = ("png", "svg", "webp", "jpeg")
+
+    for typ in preferovane_typy:
+        for logo in loga:
+            if logo.get("type") != typ:
+                continue
+            formaty = logo.get("formats") or []
+            for fmt_typ in preferovane_formaty:
+                for fmt in formaty:
+                    src = (fmt.get("src") or "").strip()
+                    if src.startswith("https://") and fmt.get("format") == fmt_typ:
+                        return src
+            # kdyz neni preferovany format, vezmeme prvni platny https odkaz
+            for fmt in formaty:
+                src = (fmt.get("src") or "").strip()
+                if src.startswith("https://"):
+                    return src
+    return ""
+
+
+# serverove stazeni URL loga pres Brandfetch API; pri chybe vraci "" (zobrazi se pismeno)
 def ziskej_url_loga(domena: str) -> str:
     cista_domena = vycisti_domenu(domena)
     if not cista_domena or "." not in cista_domena:
         return ""
 
-    # 1. primarni pokus pres Brandfetch CDN (pokud je v .env nastaven BRANDFETCH_CLIENT_ID)
-    client_id = os.getenv("BRANDFETCH_CLIENT_ID", "").strip()
-    if client_id:
-        brandfetch_url = f"https://cdn.brandfetch.io/{cista_domena}/w/128/h/128?c={client_id}"
-        try:
-            resp = requests.get(brandfetch_url, timeout=4)
-            if resp.status_code == 200 and resp.headers.get("Content-Type", "").startswith("image/"):
-                return brandfetch_url
-        except requests.RequestException:
-            pass
+    api_klic = _ziskej_api_klic()
+    if not api_klic:
+        # bez nastaveneho klice zustava zalozni pismeno sluzby
+        return ""
 
-    # 2. zalozni stazeni verejne ikony domeny (funguje i bez API klice)
-    fallback_url = f"https://www.google.com/s2/favicons?domain={cista_domena}&sz=128"
     try:
-        resp = requests.get(fallback_url, timeout=4)
-        if resp.status_code == 200 and resp.headers.get("Content-Type", "").startswith("image/"):
-            return fallback_url
-    except requests.RequestException:
-        pass
+        resp = requests.get(
+            BRANDFETCH_API_URL.format(domain=cista_domena),
+            headers={"Authorization": f"Bearer {api_klic}"},
+            timeout=5,
+        )
+        if resp.status_code != 200:
+            return ""
+        url = _vyber_url_z_odpovedi(resp.json())
+    except (requests.RequestException, ValueError):
+        return ""
 
-    # pri selhani vrati prazdny retezec a v sablone se zobrazi pismeno sluzby
-    return ""
+    # pojistka aby se API klic nikdy nedostal do URL v prohlizeci
+    if not url or api_klic in url:
+        return ""
+
+    return url
