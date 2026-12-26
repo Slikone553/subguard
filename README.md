@@ -44,3 +44,21 @@ Webová aplikace v Pythonu (Flask) pro evidenci a optimalizaci osobních i sdíl
 ## Testovací účty (po spuštění `seed.py`)
 - **Administrátor:** `admin@subguard.cz` / `Admin1234`
 - **Běžný uživatel:** `jan.novak@email.cz` / `Heslo1234`
+
+
+
+
+#### Windows (CMD / PowerShell)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+# (v PowerShell případně: .venv\Scripts\Activate.ps1)
+pip install -r requirements.txt
+copy .env.example .env
+python seed.py
+python app.py
+
+
+
+
