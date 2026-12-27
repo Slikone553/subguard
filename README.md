@@ -7,7 +7,7 @@ Webová aplikace v Pythonu (Flask) pro evidenci a optimalizaci osobních i sdíl
 - **Autentizace a zabezpečení:** registrace s validací e-mailu, přihlášení, odhlášení, hashování hesel pomocí **Argon2**, kontrola rolí (`UZIVATEL` / `ADMIN`) a vlastnictví záznamů (`403 Forbidden`).
 - **Osobní portfolio (CRUD):** evidence předplatných, předvyplnění formuláře ze šablony katalogu, rozdělení ceny mezi 1–10 podílníků, změna stavů (`TRIAL`, `AKTIVNI`, `POZASTAVENO`, `UKONCENO`) s výpočtem ušetřené částky.
 - **Hlídač Free Trialů a upomínky:** automatické přepnutí prošlého Free Trialu na aktivní odběr, generování upozornění podle nastaveného předstihu ve dnech, označování přečtených upomínek přes `fetch` API.
-- **Finanční přehled (Dashboard):** souhrnné metriky (měsíční náklad, roční projekce, nejdražší služba, úspora), ukazatel měsíčního rozpočtového stropu (varování při 80 % a 100 %) a graf rozložení nákladů dle kategorií (**Chart.js**).
+- **Finanční přehled (Dashboard):** souhrnné metriky (měsíční náklad, roční projekce, nejdražší služba, úspora), ukazatel měsíčního rozpočtového stropu (varování při 80 % a 100 %) a graf rozložení nákladů dle kategorií (**Chart.js*).
 - **Externí zdroje:** automatická synchronizace kurzů EUR/USD z **ČNB** (s 24h cache a fallbackem) a serverové načítání log poskytovatelů přes **Brandfetch API** (`BRANDFETCH_API_KEY` pouze na serveru, při absenci klíče nebo nedostupnosti se zobrazí písmeno služby).
 - **Administrace:** správa šablon poskytovatelů a orientačních tarifů (přidání, úprava, skrytí, smazání), ruční aktualizace ČNB a log, blokování/odblokování uživatelů.
 
